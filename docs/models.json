@@ -2,6 +2,46 @@
   "schema": 1,
   "records": [
     {
+      "model": "@cf/qwen/qwen3.8-27b",
+      "provider": "Cloudflare",
+      "prompt": "fb6cddcae86d75878f9a2ce453c0925cb6a90a76f5ffe25cd4678bd6e15a8f34",
+      "attempts": [
+        4022,
+        "rejected",
+        4022
+      ],
+      "artifact": 16644227139,
+      "run": 49038807333,
+      "date": "2026-12-12T23:12:55Z",
+      "event": "schedule"
+    },
+    {
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "provider": "OpenRouter",
+      "prompt": "14d375350e4a6e4f33346071f407f73b29c04c8ee07871bd3f956e0d862ba16c",
+      "attempts": [
+        "rejected",
+        "rejected",
+        "rejected"
+      ],
+      "artifact": 16643944710,
+      "run": 49038807333,
+      "date": "2026-12-12T23:12:55Z",
+      "event": "schedule"
+    },
+    {
+      "model": "google/gemma-4-31b-it:free",
+      "provider": "OpenRouter",
+      "prompt": "14d375350e4a6e4f33346071f407f73b29c04c8ee07871bd3f956e0d862ba16c",
+      "attempts": [
+        "model_error"
+      ],
+      "artifact": 16643944710,
+      "run": 49038807333,
+      "date": "2026-12-12T23:12:55Z",
+      "event": "schedule"
+    },
+    {
       "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
       "provider": "OpenRouter",
       "prompt": "14d375350e4a6e4f33346071f407f73b29c04c8ee07871bd3f956e0d862ba16c",
