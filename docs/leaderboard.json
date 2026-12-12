@@ -22,6 +22,38 @@
       "negative_control": true
     },
     {
+      "pr": 45,
+      "author": "lyjlcbhtq",
+      "path": "submissions/lyjlcbhtq-firn-dot8/dot8.sv",
+      "merged_at": "2026-12-12T18:07:40Z",
+      "head_sha": "cdf730fe7eed60a728164f1440cd780fcd79a6bc",
+      "merge_sha": "da5c3462eea61085a601816c1c21864e50952cc2",
+      "model": "OpenAI Codex (self-reported)",
+      "rtl_sha256": "c471a5f43f9647c49c8602253e86cb8bd6cb2076b4d5e96a8853e45cbdef2552",
+      "proof_method": "algebraic rewriting of the scored gate netlist against the exact signed dot-product polynomial (mod 2^19, sign-extended)",
+      "yosys": "Yosys 0.33 (git sha1 2584903a060)",
+      "engine": "yosys",
+      "cell_types": {
+        "$_ANDNOT_": 40,
+        "$_AND_": 7,
+        "$_MUX_": 808,
+        "$_NAND_": 2,
+        "$_NOR_": 2,
+        "$_NOT_": 25,
+        "$_OR_": 1,
+        "$_XNOR_": 100,
+        "$_XOR_": 512
+      },
+      "cells": 1497,
+      "ci_run": 49007991802,
+      "judge_sha": "da5c3462eea61085a601816c1c21864e50952cc2",
+      "vectors": 75540,
+      "vectors_sha256": "10fdd1936a39fbfc1006889a8162b5be347cee37caa02ef5c6c587706f7d3b6a",
+      "reference_sha256": "a41f047a8bebbce72cf331b7fcad1d61d4f9e6e6ff6b854a1cbfbd1a274b3ab5",
+      "exact_proof": true,
+      "negative_control": true
+    },
+    {
       "pr": 38,
       "author": "cyanseek",
       "path": "submissions/cyanseek-booth-fold/dot8.sv",
