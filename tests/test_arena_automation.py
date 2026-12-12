@@ -96,5 +96,64 @@ class AutomationTests(unittest.TestCase):
             history.parse(log)
 
 
+class QueueDelivery(unittest.TestCase):
+    def test_delivery_contract(self):
+        import yaml
+        spec = yaml.load((board.ROOT/'.github/workflows/arena-queue.yml').read_text(), Loader=yaml.BaseLoader)
+        triggers = spec['on']
+        scan = spec['jobs']['scan']
+        self.assertEqual(scan['permissions']['pull-requests'], 'write')
+        self.assertIn('completed', triggers['workflow_run']['types'])
+        self.assertEqual(triggers['workflow_run']['workflows'], ['Fast RTL judge (provisional)'])
+        self.assertEqual(set(triggers['issue_comment']['types']), {'created', 'edited'})
+        self.assertIn('schedule', triggers)
+        self.assertIn('workflow_dispatch', triggers)
+
+    def test_owner_retry_once_per_head_after_unanswered_bot(self):
+        sha = 'a'*40
+        marker = '<!-- arena-review-' + sha + ' -->'
+        bot = dict(user=dict(login='github-actions[bot]', type='Bot'), body='@codex review\n\n'+marker,
+                   created_at='2026-01-01T00:00:00Z')
+        owner = dict(bot, user=dict(login='rtl-ai', type='User'))
+        now = 1767225600
+        self.assertFalse(queue.needs_retry([bot], sha, now+179))
+        self.assertTrue(queue.needs_retry([bot], sha, now+180))
+        self.assertFalse(queue.needs_retry([bot, owner], sha, now+200))
+        self.assertTrue(queue.needs_retry([bot], 'b'*40, now+200))
+        for state in ('running', 'completed'):
+            summary = dict(user=dict(id=queue.BOT, type='Bot'),
+                           body=queue.PREFIX + json.dumps({'code_review':dict(commit_sha=sha,status=state)})+' -->')
+            self.assertFalse(queue.needs_retry([bot, summary], sha, now+200))
+
+    def test_relay_only_posts_review_for_eligible_submission(self):
+        sha = 'a'*40
+        pr = dict(state='open', number=77, draft=False, head=dict(sha=sha),
+                  base=dict(ref='main', repo=dict(full_name=board.REPO)), author_association='NONE',
+                  changed_files=1, user=dict(type='User', login='contributor'))
+        files = [dict(filename='submissions/sample/dot8.sv', status='added')]
+        comments = []
+        def api(url):
+            return [pr] if '/pulls?' in url else comments
+        def github(path, **data):
+            if path == '/user':
+                return dict(login='rtl-ai')
+            if path == '/pulls/77':
+                return pr
+            if path == '/pulls/77/files':
+                return files
+            self.assertEqual(path, '/issues/77/comments')
+            comments.append(dict(user=dict(login='rtl-ai', id=123, type='User'), **data))
+        with patch.object(board, 'api', api), patch.object(queue, 'request', github), \
+                patch.object(sys, 'argv', ['arena_queue.py','relay']):
+            pr['draft'] = True
+            queue.run()
+            self.assertEqual(comments, [])
+            pr['draft'] = False
+            queue.run()
+            queue.run()
+            self.assertEqual(len(comments), 1)
+            self.assertEqual(comments[0]['body'], '@codex review\n\n<!-- arena-review-' + sha + ' -->')
+
+
 if __name__ == '__main__':
     unittest.main()
