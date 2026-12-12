@@ -1,4 +1,5 @@
 """Owner-approved submission-only queue. Never check out or execute PR contents."""
+from datetime import datetime
 import json
 import os
 import subprocess
@@ -12,10 +13,35 @@ MARK = '<!-- codex-review-state:v1 '
 
 
 def request(path, **data):
-    args = ['gh', 'api', ROOT + path]
+    args = ['gh', 'api', 'user' if path == '/user' else ROOT + path]
     for key, value in data.items():
         args += ['-f', key + '=' + value]
     return json.loads(subprocess.check_output(args, timeout=45))
+
+
+PREFIX = '<!-- codex-pull-request-review-summary -->\n' + MARK
+
+
+def needs_retry(comments, sha, now):
+    marker = '<!-- arena-review-' + sha + ' -->'
+    due = True  # No Actions delivery yet, including fork runs awaiting approval.
+    for c in comments:
+        user, body = c['user'], c.get('body') or ''
+        if user.get('id') == BOT and user['type'] == 'Bot' and body.startswith(PREFIX):
+            try:
+                review = json.loads(body[len(PREFIX):].split(' -->', 1)[0])['code_review']
+                if review and review['commit_sha'] == sha:
+                    return False
+            except (ValueError, KeyError, TypeError):
+                return False
+        if marker not in body:
+            continue
+        if user.get('login') == 'rtl-ai':
+            return False
+        if user.get('login') == 'github-actions[bot]':
+            sent = datetime.fromisoformat(c['created_at'].replace('Z', '+00:00'))
+            due = now - sent.timestamp() >= 180
+    return due
 
 
 def clean(comments, sha):
@@ -23,7 +49,7 @@ def clean(comments, sha):
         user = c['user']
         body = c.get('body') or ''
         if (user['id'] != BOT or user['type'] != 'Bot'
-                or not body.startswith('<!-- codex-pull-request-review-summary -->\n' + MARK)):
+                or not body.startswith(PREFIX)):
             continue
         try:
             review = json.loads(body.split(MARK, 1)[1].split(' -->', 1)[0])['code_review']
@@ -60,7 +86,7 @@ def changes_requested(reviews):
     return 'CHANGES_REQUESTED' in states.values()
 
 
-def ready(n, sha, notify=False):
+def ready(n, sha, notify=False, relay=False):
     path = '/pulls/%d' % n
     pr = request(path)
     if pr.get('mergeable_state') == 'unknown':
@@ -74,9 +100,13 @@ def ready(n, sha, notify=False):
     comments = board.api(ROOT + '/issues/%d/comments?per_page=100' % n)
     if not clean(comments, sha):
         marker = '<!-- arena-review-' + sha + ' -->'
-        if notify and not any(c['user']['login'] == 'github-actions[bot]' and marker in c['body']
-                              for c in comments):
+        sent = any(c['user']['login'] in ('github-actions[bot]', 'rtl-ai') and marker in (c.get('body') or '')
+                   for c in comments)
+        if (notify and not sent) or (relay and needs_retry(comments, sha, time.time())):
+            print('Requesting Codex review for PR', n, sha)
             request('/issues/%d/comments' % n, body='@codex review\n\n' + marker)
+        return False
+    if relay:
         return False
     reviews = board.api(ROOT + path + '/reviews?per_page=100')
     if changes_requested(reviews):
@@ -99,12 +129,15 @@ def ready(n, sha, notify=False):
 
 
 def run():
-    if sys.argv[1] == 'scan':
+    relay = sys.argv[1] == 'relay'
+    if relay:
+        board.require(request('/user')['login'] == 'rtl-ai', 'owner login required')
+    if relay or sys.argv[1] == 'scan':
         for pr in board.api(ROOT + '/pulls?state=open&base=main&per_page=100'):
             n, sha = pr['number'], pr['head']['sha']
             if pr['draft'] or pr['user']['login'] == 'rtl-ai' or pr['user']['type'] != 'User':
                 continue
-            if ready(n, sha, True):
+            if ready(n, sha, notify=not relay, relay=relay) and not relay:
                 print('Dispatching reviewed PR', n, sha)
                 subprocess.run(['gh', 'workflow', 'run', 'fast-judge.yml', '--ref', 'main',
                                 '-f', 'pr_number='+str(n), '-f', 'head_sha='+sha,

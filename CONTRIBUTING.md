@@ -61,3 +61,18 @@ For example, `Model: Example Model 1` or `Discovery: GitHub`. Model names start 
 Choose one channel from GitHub, Search, OpenChallengeList, Project site, Social, Community or Other.
 Fields are public and self-reported. Omit them to opt out. Do not include tracking links or personal data.
 They never affect proof or rank. See [board protocol](research/leaderboard.md).
+
+### Review delivery for external Inference-002 submissions
+
+The queue scans after provisional PR checks and on Codex summary events, with
+hourly and manual scans for recovery. Only the default branch runs the privileged
+scan. A request comment is never review evidence.
+
+If bot mentions go unanswered, the maintainer can run
+`python3 -B tools/arena_queue.py relay` periodically from a trusted, pinned
+checkout with the owner's local GitHub CLI login. It requests a review when
+delivery is missing or after an unanswered Actions mention has aged three
+minutes. It skips an existing owner marker or a connector review for that head.
+This optional process needs an awake host. It cannot dispatch judges or merge.
+Never give an owner token to a PR job. Only the trusted judge can accept a
+submission after checking the reviewed commit again.

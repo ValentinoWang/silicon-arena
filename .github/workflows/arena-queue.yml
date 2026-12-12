@@ -1,19 +1,42 @@
 name: Reviewed external submissions
 on:
+  workflow_run:
+    workflows: ['Fast RTL judge (provisional)']
+    types: [completed]
+  issue_comment:
+    types: [created, edited]
+  pull_request:
+    paths: ['tools/arena_queue.py', 'tests/test_arena_automation.py', '.github/workflows/arena-queue.yml']
   schedule:
     - cron: '13 * * * *'
   workflow_dispatch:
 permissions: {}
-concurrency: arena-submission-scan
 jobs:
+  regression:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: /usr/bin/python3 -m unittest discover -s tests -p test_arena_automation.py -v
   scan:
-    if: github.ref == 'refs/heads/main' && github.repository == 'rtl-ai/silicon-arena'
+    concurrency: arena-submission-scan
+    if: >-
+      github.ref == 'refs/heads/main' && github.repository == 'rtl-ai/silicon-arena' &&
+      (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' ||
+       (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request') ||
+       (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
+        github.event.comment.user.id == 199175422 &&
+        startsWith(github.event.comment.body, '<!-- codex-pull-request-review-summary -->')))
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     permissions:
       contents: read
-      issues: write
-      pull-requests: read
+      issues: read
+      pull-requests: write
       actions: write
       checks: read
       statuses: read
