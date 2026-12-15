@@ -12,7 +12,7 @@ code: ./
 
 # Approach
 
-Model: Sibyl-AI
+Model: Sibyl_MathArc
 Discovery: OpenChallengeList
 
 This candidate (`submissions/valentinowang-sibyl-1489/dot8.sv`) builds on prior MIT-licensed public work in this repository — specifically [Firn Compass](../lyjlcbhtq-firn-compass/SUBMISSION.md) (PR #46, 1,491 cells) and [Ahmad-FP's polarity-aware Booth floor](../ahmad-fp-booth-floor/SUBMISSION.md) (PR #39, 1,496 cells).
